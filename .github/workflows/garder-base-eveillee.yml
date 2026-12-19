@@ -1,0 +1,25 @@
+name: Garder la base éveillée
+
+# Fichier recopié depuis le dépôt du code par scripts/publish-web.sh : ne pas le modifier ici.
+# Tourne dans ce dépôt public du site (le code de l'appli n'est plus sur GitHub). Aucune donnée privée : seule la clé publique de l'application.
+# Le plan gratuit de Supabase met un projet en pause après 7 jours sans activité : ce petit appel (2 fois par semaine)
+# lit simplement la liste des food trucks proches de Paris. Il n'utilise que la clé publique de l'application.
+on:
+  schedule:
+    - cron: '17 6 * * 1,4'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Appeler l'API
+        run: |
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$URL/rest/v1/rpc/nearby_trucks" \
+            -H "apikey: $KEY" -H 'Content-Type: application/json' \
+            -d '{"p_lat":48.8566,"p_lng":2.3522,"p_radius_km":5}')
+          echo "Réponse HTTP $code"
+          test "$code" = "200"
+        env:
+          URL: https://jclwzfzmomzrpwfddglb.supabase.co
+          KEY: sb_publishable_aPI7DJ0nXZyXdYOv64Z99g_8JD96jtD
