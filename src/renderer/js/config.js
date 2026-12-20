@@ -7,7 +7,7 @@ window.MFT.VERSION = '0.3';
 window.MFT_CONFIG = {
   supabaseUrl: 'https://jclwzfzmomzrpwfddglb.supabase.co',
   supabaseKey: 'sb_publishable_aPI7DJ0nXZyXdYOv64Z99g_8JD96jtD',
-  carteUrl: 'https://edernhuon.github.io/localtruck-carte',    // NOTRE fond de carte (Bretagne), fabriqué par LocalTruck à partir des données IGN : tuiles + polices (cahier 3.33)
+  carteUrl: 'https://edernhuon.github.io/localtruck-carte',    // NOTRE fond de carte (toute la France, en morceaux par région : voir regions.json), fabriqué par LocalTruck à partir des données IGN : tuiles + polices (cahier 3.33, 3.42)
   geocoder: 'https://data.geopf.fr/geocodage',                 // recherche d'adresses : Géoplateforme de l'IGN (gratuit, France)
   shareBase: 'https://localtruck.fr/',                        // adresse publique du site (liens de partage) ; vide = adresse courante
 };
