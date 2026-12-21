@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="fr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' https://*.supabase.co https://edernhuon.github.io; worker-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex, follow">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Carte des food trucks – LocalTruck</title>
+<meta name="description" content="La carte des food trucks d’une commune, à intégrer sur un autre site.">
+<link rel="icon" href="../assets/favicon.png">
+<link rel="stylesheet" href="../vendor/maplibre/maplibre-gl.css">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="carte.css">
+</head>
+<body>
+<main id="embed">
+<header><h1 id="titre">Food trucks</h1><nav id="quand" aria-label="Période"></nav></header>
+<div id="plan"></div>
+<div id="liste" aria-live="polite"><p class="mu">Chargement…</p></div>
+<footer><a href="https://localtruck.fr/" target="_blank" rel="noopener">Local<b>Truck</b></a><span>la carte gratuite des food trucks</span></footer>
+</main>
+<script src="../js/config.js"></script>
+<script src="../js/core.js"></script>
+<script src="../js/services.js"></script>
+<script src="../js/ui.js"></script>
+<script src="../vendor/maplibre/maplibre-gl-csp.js"></script>
+<script src="../js/map-style.js"></script>
+<script src="../js/map.js"></script>
+<script src="carte.js"></script>
+</body>
+</html>
