@@ -38,10 +38,13 @@ function normalize(list) {
     if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug) || !name || !city || !DEPARTMENTS[dep] || seen.has(slug)) continue;
     seen.add(slug);
     const lat = Number(r.lat); const lng = Number(r.lng); const geo = r.lat != null && r.lng != null && Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
+    const pos = r.usual_pos || r.usualPos || []; const habits = (Array.isArray(r.usual) ? r.usual : []).map((x, i) => [clean(x, 120), pos[i] || null]).filter((x) => x[0]).slice(0, 12);      // une ligne et la position de son lieu vont ensemble
     out.push({
       slug, name, city, department: dep, cuisine: clean(r.cuisine, 80),
       ...(geo ? { lat, lng } : {}),       // sert seulement à calculer « à proximité » (distances arrondies) : jamais écrit dans les pages
-      usual: (Array.isArray(r.usual) ? r.usual : []).map((x) => clean(x, 120)).filter(Boolean).slice(0, 12),
+      usual: habits.map((x) => x[0]),
+      usualAt: /^\d{4}-\d{2}-\d{2}/.test(String(r.usual_at || r.usualAt || '')) ? String(r.usual_at || r.usualAt).slice(0, 10) : '',      // date du relevé et position des lieux habituels : pour les pages « ce soir » (seo-jour.js)
+      usualPos: habits.map((x) => x[1]),
       usualSource: /^https:\/\//.test(String(r.usual_source || r.usualSource || '')) ? clean(r.usual_source || r.usualSource, 200) : '',
     });
   }
@@ -58,22 +61,35 @@ function fromFile(file) {
 /* Cercles de 300 km (maximum accepté par nearby_listings) qui couvrent la France ; chaque appel renvoie au plus 300 fiches. */
 const CIRCLES = [[48.86, 2.35], [48.11, -1.68], [48.39, -4.49], [50.63, 3.06], [48.57, 7.75], [45.76, 4.84], [43.3, 5.37], [43.6, 1.44], [44.84, -0.58], [47.22, -1.55], [43.7, 7.26], [41.92, 8.74], [47.32, 5.04]];
 
-async function fromSupabase(cfg) {
+/** Appelle une fonction publique de la base sur tous les cercles ; `max` : nombre de lignes au-delà duquel un cercle est peut-être incomplet. */
+async function circles(cfg, fn, max) {
   if (!cfg || !cfg.url || !cfg.key) throw new Error('adresse ou clé Supabase absente');
   const all = []; let saturated = 0;
   for (const [lat, lng] of CIRCLES) {
-    const res = await fetch(cfg.url + '/rest/v1/rpc/nearby_listings', {
+    const res = await fetch(cfg.url + '/rest/v1/rpc/' + fn, {
       method: 'POST', headers: { apikey: cfg.key, authorization: 'Bearer ' + cfg.key, 'content-type': 'application/json' },
       body: JSON.stringify({ p_lat: lat, p_lng: lng, p_radius_km: 300 }), signal: AbortSignal.timeout(20000),
     });
     if (!res.ok) throw new Error('Supabase a répondu ' + res.status);
     const rows = await res.json(); if (!Array.isArray(rows)) throw new Error('réponse inattendue de Supabase');
-    if (rows.length >= 300) saturated++;
+    if (rows.length >= max) saturated++;
     all.push(...rows);
   }
-  const list = normalize(all);
-  if (saturated) console.error('ATTENTION : ' + saturated + ' zone(s) ont atteint la limite de 300 fiches : liste peut-être incomplète (prévoir une fonction dédiée).');
-  return list;
+  if (saturated) console.error('ATTENTION : ' + saturated + ' zone(s) ont atteint la limite de ' + max + ' fiches : liste peut-être incomplète (prévoir une fonction dédiée).');
+  return all;
+}
+const fromSupabase = async (cfg) => normalize(await circles(cfg, 'nearby_listings', 300));
+
+/** Food trucks inscrits visibles de tous (planning, semaine type, privatisation) et marchés publiés : { trucks, markets }, null si la base ne répond pas. */
+async function loadTrucks(root, opts) {
+  opts = opts || {}; if (opts.live === false) return null;
+  try {
+    const cfg = opts.config || configFromRepo(root); const seen = new Set();
+    const trucks = (await circles(cfg, 'nearby_trucks', 300)).filter((t) => t && t.id && !seen.has(t.id) && seen.add(t.id));
+    const r = await fetch(cfg.url + '/rest/v1/markets?select=*,market_trucks(truck_id,days,start_time,end_time)&status=eq.active&date_to=gte.' + new Date().toISOString().slice(0, 10) + '&limit=1000', { headers: { apikey: cfg.key, authorization: 'Bearer ' + cfg.key }, signal: AbortSignal.timeout(20000) });
+    if (!r.ok) throw new Error('Supabase a répondu ' + r.status);
+    return { trucks, markets: await r.json() };
+  } catch (e) { console.error('SEO : food trucks inscrits non lus (' + e.message + ')'); return null; }
 }
 
 /** Adresse et clé publiques du projet, lues dans src/renderer/js/config.js (la clé « publishable » est publique par conception). */
@@ -93,4 +109,4 @@ async function loadPlaces(root, opts) {
   catch (e) { console.error('SEO : liste des food trucks non lue (' + e.message + ')'); return null; }
 }
 
-module.exports = { DEPARTMENTS, REGIONS, slugify, normalize, host, fromFile, fromSupabase, loadPlaces, configFromRepo };
+module.exports = { DEPARTMENTS, REGIONS, slugify, normalize, host, fromFile, fromSupabase, loadPlaces, loadTrucks, configFromRepo };

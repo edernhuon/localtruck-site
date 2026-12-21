@@ -34,14 +34,27 @@ const km = (a, b) => { const x = Math.sin((b.lat - a.lat) * RAD / 2) ** 2 + Math
 const hasGeo = (p) => Number.isFinite(p.lat) && Number.isFinite(p.lng);
 const centreOf = (list) => { const g = list.filter(hasGeo); return g.length ? { lat: g.reduce((n, p) => n + p.lat, 0) / g.length, lng: g.reduce((n, p) => n + p.lng, 0) / g.length } : null; };
 
+/** Éléments communs aux pages du site (villes, « ce soir », privatisation) : même charte que l'application ; le texte et les liens restent ceux que lisent les moteurs de recherche. */
+function kit({ esc, SITE }) {
+  const crumbs = (items) => ({ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: items.map(([name, d], i) => ({ '@type': 'ListItem', position: i + 1, name, item: SITE + '/' + (d ? d + '/' : '') })) });
+  const trail = (items) => '<nav class="crumbs" aria-label="Fil d’Ariane">' + items.map(([name, d]) => (d === null ? '<span>' + esc(name) + '</span>' : '<a href="/' + (d ? d + '/' : '') + '">' + esc(name) + '</a>')).join('') + '</nav>';
+  const avatar = (p, cls) => `<span class="avatar${cls ? ' ' + cls : ''}" style="background:${colorOf(p.slug)}" aria-hidden="true">${esc(initials(p.name))}</span>`;
+  const qa = (items) => '<div class="faq">' + items.filter(Boolean).map(([q, a], i) => '<details class="glass"' + (i ? '' : ' open') + '><summary><h3>' + q + '</h3></summary><p>' + a + '</p></details>').join('\n') + '</div>';
+  const callout = (h, txt, label, href) => '<section class="callout glass"><div><h2>' + h + '</h2><p>' + txt + '</p></div><a class="btn primary" href="' + (href || '/') + '">' + (label || 'Ouvrir la carte') + '</a></section>';
+  const proBox = (where) => '<section class="box glass"><span class="lbl">Vous tenez un food truck ?</span><h2>Faites-vous trouver ' + where + '</h2><p>Fiche gratuite, sans commission : annoncez où vous serez, vos habitués sont prévenus.</p><p><a class="btn primary" href="/pour-les-food-trucks/">Créer ma fiche</a></p></section>';
+  const chips = (items) => '<ul class="chips">' + items.map(([href, label, n]) => '<li><a class="chip" href="' + href + '">' + esc(label) + (n ? '<em>' + n + '</em>' : '') + '</a></li>').join('') + '</ul>';
+  /** « à <span>Quimper</span> », « au <span>Trévoux</span> » : le nom de la ville en orange, le texte reste identique. */
+  const accent = (av, name) => { const tail = String(name).replace(/^(Le|Les)\s/, ''); const i = av.lastIndexOf(tail); return i < 0 ? esc(av) : esc(av.slice(0, i)) + '<span class="ac">' + esc(tail) + '</span>' + esc(av.slice(i + tail.length)); };
+  return { crumbs, trail, avatar, qa, callout, proBox, chips, accent };
+}
+
 /** extra.communes : [[nom, département, latitude, longitude], …] — villes qui n'ont pas encore de food truck : elles ont leur page dès qu'un food truck est à moins de NEAR_KM. */
 function buildVilles(places, T, today, extra) {
   const { page, esc, SITE } = T;
+  const { crumbs, trail, avatar, qa, callout, proBox, chips, accent } = kit(T);
   const files = {}; const urls = [];
   const dir = (...p) => p.join('/');
   const add = (d, p, priority) => { files[d + '/index.html'] = page(Object.assign({ dir: d }, p)); urls.push({ loc: SITE + '/' + d + '/', priority, ...(today ? { lastmod: today } : {}) }); };
-  const crumbs = (items) => ({ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: items.map(([name, d], i) => ({ '@type': 'ListItem', position: i + 1, name, item: SITE + '/' + (d ? d + '/' : '') })) });
-  const trail = (items) => '<nav class="crumbs" aria-label="Fil d’Ariane">' + items.map(([name, d]) => (d === null ? '<span>' + esc(name) + '</span>' : '<a href="/' + (d ? d + '/' : '') + '">' + esc(name) + '</a>')).join('') + '</nav>';
 
   // regroupement département → ville → fiches
   const deps = new Map();
@@ -83,20 +96,12 @@ function buildVilles(places, T, today, extra) {
   const regDir = (r) => dir('food-trucks', r.slug);
   /** Fil d'Ariane jusqu'au département (région comprise quand elle a sa page). */
   const up = (code) => [['LocalTruck', ''], ['Food trucks', 'food-trucks']].concat(regionOf(code) ? [[regionOf(code).name, regDir(regionOf(code))]] : [], [[DEPARTMENTS[code], depDir(code)]]);
-  /* éléments visuels (même charte que l'application) : le texte et les liens restent ceux que lisent les moteurs de recherche */
-  const avatar = (p, cls) => `<span class="avatar${cls ? ' ' + cls : ''}" style="background:${colorOf(p.slug)}" aria-hidden="true">${esc(initials(p.name))}</span>`;
   const nearItem = ({ p, d }) => `<li class="near glass">${avatar(p)}<span class="t"><a class="nm" href="/${truckDir(p)}/">${esc(p.name)}</a><span>${p.cuisine ? esc(p.cuisine) + ' · ' : ''}<a href="/${cityDir(p.department, p.city)}/">${esc(p.city)}</a></span></span>${d != null ? '<span class="km">à ' + Math.max(1, Math.round(d)) + ' km</span>' : ''}</li>`;
   const nears = (items) => '<ul class="nears">' + items.map(nearItem).join('') + '</ul>';
   const truckCard = (p) => `<li class="truck glass"><div class="row">${avatar(p)}<div><h3><a href="/${truckDir(p)}/">${esc(p.name)}</a></h3><div class="tags">${p.cuisine ? '<span class="tag">' + esc(p.cuisine) + '</span>' : ''}<span class="tag unv">Pas encore vérifié</span></div></div></div>`
     + (p.usual.length ? '<div class="usual"><span class="lbl">Habituellement</span>' + p.usual.slice(0, 4).map((u) => '<div>' + esc(u) + '</div>').join('') + '</div>' : '')
     + `<div class="acts"><a class="btn sm" href="/${truckDir(p)}/">Voir la fiche</a><a class="btn sm primary" href="/#/t/${p.slug}">Sur la carte</a></div></li>`;
-  const qa = (items) => '<div class="faq">' + items.filter(Boolean).map(([q, a], i) => '<details class="glass"' + (i ? '' : ' open') + '><summary><h3>' + q + '</h3></summary><p>' + a + '</p></details>').join('\n') + '</div>';
-  const callout = (h, txt, label, href) => '<section class="callout glass"><div><h2>' + h + '</h2><p>' + txt + '</p></div><a class="btn primary" href="' + (href || '/') + '">' + (label || 'Ouvrir la carte') + '</a></section>';
   const stats = (cells) => '<div class="stats">' + cells.map(([n, l, ac]) => '<div class="stat glass"><div class="n' + (ac ? ' ac' : '') + '">' + n + '</div><span class="lbl">' + l + '</span></div>').join('') + '</div>';
-  const proBox = (where) => '<section class="box glass"><span class="lbl">Vous tenez un food truck ?</span><h2>Faites-vous trouver ' + where + '</h2><p>Fiche gratuite, sans commission : annoncez où vous serez, vos habitués sont prévenus.</p><p><a class="btn primary" href="/pour-les-food-trucks/">Créer ma fiche</a></p></section>';
-  const chips = (items) => '<ul class="chips">' + items.map(([href, label, n]) => '<li><a class="chip" href="' + href + '">' + esc(label) + (n ? '<em>' + n + '</em>' : '') + '</a></li>').join('') + '</ul>';
-  /** « à <span>Quimper</span> », « au <span>Trévoux</span> » : le nom de la ville en orange, le texte reste identique. */
-  const accent = (av, name) => { const tail = String(name).replace(/^(Le|Les)\s/, ''); const i = av.lastIndexOf(tail); return i < 0 ? esc(av) : esc(av.slice(0, i)) + '<span class="ac">' + esc(tail) + '</span>' + esc(av.slice(i + tail.length)); };
   const OPEN_TXT = 'Un food truck change souvent de lieu d’un jour à l’autre. La carte LocalTruck affiche <strong>qui est ouvert maintenant, à quelle heure et à quel endroit</strong>, d’après ce que chaque food truck annonce lui-même.';
 
   const itemList = (list) => ({ '@context': 'https://schema.org', '@type': 'ItemList', itemListElement: list.map((p, i) => ({ '@type': 'ListItem', position: i + 1, url: SITE + '/' + truckDir(p) + '/', name: p.name })) });
@@ -105,6 +110,13 @@ function buildVilles(places, T, today, extra) {
     address: { '@type': 'PostalAddress', addressLocality: p.city, addressRegion: DEPARTMENTS[p.department], addressCountry: 'FR' },
     ...(p.cuisine ? { servesCuisine: p.cuisine } : {}),
   });
+
+  /* pages « ce midi / ce soir / demain » (cahier 3.45, F1) : seulement pour les villes qui ont au moins un lieu connu dans la semaine */
+  const geoOf = (code, name, list) => { const c = (extra && extra.communes || []).find(([n, d, la]) => d === code && Number.isFinite(la) && slugify(n) === slugify(name)); const g = c ? { lat: c[2], lng: c[3] } : centreOf(list || []); return g ? { lat: Math.round(g.lat * 100) / 100, lng: Math.round(g.lng * 100) / 100 } : null; };      // centre de la commune, arrondi au kilomètre : jamais la position d'un food truck
+  const cityIndex = depList.flatMap(([code, cities]) => [...cities.entries()].map(([name, l]) => ({ code, name, dir: cityDir(code, name), up: up(code), geo: geoOf(code, name, l) }))
+    .concat((voisines.get(code) || []).map((v) => ({ code, name: v.name, dir: cityDir(code, v.name), up: up(code), geo: geoOf(code, v.name) })))).filter((c) => c.geo);
+  const jour = extra && extra.jour ? extra.jour(cityIndex) : null;
+  const jourLinks = (code, city) => (jour ? jour.links(cityDir(code, city), city) : '');
 
   const regionsWithPage = REGIONS.filter((r) => depList.some(([code]) => r.departments.includes(code)));
   const regionCount = (r) => depList.filter(([code]) => r.departments.includes(code)).reduce((n, [, c]) => n + count(c), 0);
@@ -163,6 +175,7 @@ ${proBox('– ' + esc(dn))}`,
 <p class="lead">Où trouver un food truck ${esc(av)} ? LocalTruck recense <strong>${plural(list.length, 'food truck', 'food trucks')}</strong> ${esc(av)} (${esc(dn)})${around.length ? ' et ' + plural(around.length, 'autre', 'autres') + ' à moins de ' + NEAR_KM + ' km' : ''}. Voici qui ils sont, ce qu’ils servent et, quand ils l’annoncent, où les retrouver.</p>
 ${stats([[list.length, esc(av), true], [around.length, 'à moins de ' + NEAR_KM + ' km'], ['0 €', 'gratuit, sans compte']])}
 ${callout('Qui est ouvert ce soir ' + esc(av) + ' ?', OPEN_TXT + ' Vous pouvez aussi suivre vos préférés et être prévenu s’ils changent de lieu.')}
+${jourLinks(code, city)}
 <h2>Food trucks ${esc(av)}</h2>
 <ul class="cards two">${list.map(truckCard).join('')}</ul>
 ${around.length ? '<h2>Food trucks dans les environs (moins de ' + NEAR_KM + ' km)</h2>' + nears(around) : ''}
@@ -214,6 +227,7 @@ ${(() => { const nb = near(hasGeo(p) ? p : centreOf(list), (q) => q.slug === p.s
         top: trail(up(code).concat([[v.name, null]])), body: `
 <p class="lead">Où trouver un food truck ${esc(av)} ? Aucun food truck n’est encore référencé ${esc(av)} sur LocalTruck, mais <strong>${plural(v.nb, 'food truck', 'food trucks')}</strong> ${v.nb > 1 ? 'sont installés' : 'est installé'} à moins de ${r} km.</p>
 ${callout('Qui est ouvert ce soir près de ' + esc(v.name) + ' ?', OPEN_TXT.replace('d’un jour à l’autre.', 'd’un jour à l’autre, et certains se déplacent d’une commune à l’autre.'))}
+${jourLinks(code, v.name)}
 <h2>Les food trucks les plus proches</h2>
 ${nears(v.around)}
 <h2>Questions fréquentes</h2>
@@ -247,7 +261,8 @@ ${callout('Qui est ouvert ce soir ?', 'La carte LocalTruck affiche <strong>qui e
 ${proBox(esc(r.prep))}`,
     }, '0.7');
   }
+  if (jour) jour.pages((d, p, priority) => { if (p.noindex) files[d + '/index.html'] = page(Object.assign({ dir: d }, p)); else add(d, p, priority); });
   return { files, urls };
 }
 
-module.exports = { buildVilles, aVille };
+module.exports = { buildVilles, aVille, kit, clip, fit, plural, km };

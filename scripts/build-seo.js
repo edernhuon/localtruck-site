@@ -9,11 +9,15 @@
  *   --live         lit la liste des fiches sur Supabase (sinon : fichier --file ou variable SEO_PLACES, sinon pages villes déjà présentes dans le dossier)
  *   --villes-only  ne réécrit que les pages villes et les plans du site (rafraîchissement quotidien, voir .github/workflows/seo.yml) */
 'use strict';
+process.env.TZ = 'Europe/Paris';      // « ce soir » : l'heure de Paris, même quand la machine qui fabrique les pages est à l'heure universelle
 const fs = require('fs');
 const path = require('path');
 const L = require('../src/renderer/js/legal.js');
-const { loadPlaces } = require('./seo-places.js');
+const { loadPlaces, loadTrucks } = require('./seo-places.js');
 const { buildVilles } = require('./seo-villes.js');
+const { planJour } = require('./seo-jour.js');
+const { buildPrivatiser } = require('./seo-privatiser.js');
+const { dateKey } = require('../src/renderer/js/core.js');
 
 const SITE = 'https://localtruck.fr';
 const OG = SITE + '/assets/og-image.png';
@@ -28,7 +32,7 @@ const legalBody = (intro, blocks) => '<p class="lead">' + intro + '</p>' + block
 
 const PAGES = [
   {
-    dir: 'trouver-un-food-truck', updated: '2026-10-26', priority: '0.9',
+    dir: 'trouver-un-food-truck', updated: '2026-12-21', priority: '0.9',
     title: 'Trouver un food truck près de chez vous, ce soir – LocalTruck',
     desc: 'Où est le food truck ce soir ? La carte des food trucks près de vous : emplacements, horaires, menus et alertes. Gratuit, sans compte, partout en France.',
     h1: 'Trouver un food truck près de chez vous',
@@ -48,7 +52,7 @@ const PAGES = [
 <h2>Questions fréquentes</h2>
 ${faq([
       ['Où voir les food trucks ouverts ce soir près de chez moi ?', 'Ouvrez la carte LocalTruck : les food trucks ouverts maintenant, ou qui ouvrent ce soir, s’affichent autour de votre position avec leurs horaires.'],
-      ['LocalTruck est-il gratuit ?', 'Oui, pour les clients. Il n’y a ni publicité ni commande en ligne : vous réglez directement le food truck sur place.'],
+      ['LocalTruck est-il gratuit ?', 'Oui, pour les clients, et sans publicité. Certains food trucks acceptent les commandes à emporter : vous réglez toujours directement le food truck, sur place.'],
       ['Faut-il créer un compte ?', 'Non pour consulter la carte et les fiches. Un compte gratuit permet de suivre des food trucks, de recevoir des alertes et de donner un avis.'],
       ['Les informations sont-elles fiables ?', 'Les emplacements et horaires sont renseignés par les food trucks eux-mêmes. Une fiche signalée plusieurs fois est marquée d’un point d’exclamation, et les avis suivent des <a href="/regles-des-avis/">règles publiques</a>.'],
       ['Dans quelles villes trouve-t-on des food trucks ?', 'LocalTruck couvre toute la France ; ce que vous voyez dépend des food trucks inscrits près de chez vous. Le vôtre n’y est pas ? Invitez-le à <a href="/pour-les-food-trucks/">créer sa fiche gratuitement</a>.'],
@@ -56,7 +60,7 @@ ${faq([
 <p class="cta-row"><a class="cta" href="/">Ouvrir la carte</a></p>`,
   },
   {
-    dir: 'pour-les-food-trucks', updated: '2026-10-26', priority: '0.9',
+    dir: 'pour-les-food-trucks', updated: '2026-12-21', priority: '0.9',
     title: 'Référencer gratuitement son food truck – LocalTruck',
     desc: 'Annoncez où vous serez ce soir, prévenez vos clients d’un changement de lieu ou d’un retard et gagnez en visibilité. Inscription gratuite pour les food trucks.',
     h1: 'Annoncez où vous serez : vos clients vous trouvent',
@@ -68,10 +72,11 @@ ${li([
       '<strong>Prévenir vos abonnés</strong> d’un changement de lieu, d’un retard, d’une annulation ou d’un produit épuisé.',
       '<strong>Présenter votre fiche</strong> : logo, présentation, carte et prix indicatifs, plat du jour, galerie de photos, liens Instagram et Facebook, moyens de paiement acceptés.',
       '<strong>Suivre votre audience</strong> : vues de votre fiche, itinéraires lancés, nouveaux abonnés.',
+      '<strong>Recevoir des commandes à emporter et des demandes de devis</strong> (mariages, anniversaires, entreprises), si vous activez ces options.',
       '<strong>Répondre aux avis</strong> de vos clients et partager la gestion avec votre équipe.',
     ])}
-<h2>Sans commission, sans commande en ligne</h2>
-<p>LocalTruck est un service d’information : il ne gère ni paiement, ni commande, ni click and collect. Vous encaissez vos clients comme d’habitude, directement.</p>
+<h2>Sans commission, sans paiement en ligne</h2>
+<p>Vous pouvez accepter des commandes à emporter dans l’appli, si vous le voulez : le client vient les chercher et vous règle sur place. LocalTruck ne gère aucun paiement et ne prend aucune commission.</p>
 <h2>S’inscrire en trois étapes</h2>
 <ol>
 <li><strong>Votre compte</strong> : nom du gérant, adresse e-mail, mot de passe.</li>
@@ -89,6 +94,44 @@ ${faq([
       ['Comment supprimer ma fiche ?', 'Depuis votre profil, demandez la suppression de votre compte : votre fiche est masquée tout de suite, puis vos données sont effacées au plus tard sous un mois.'],
     ])}
 <p class="cta-row"><a class="cta" href="/">Créer ma fiche gratuitement</a></p>`,
+  },
+  {
+    dir: 'integrer', updated: '2026-12-21', priority: '0.6', scripts: ['/js/config.js', '/js/geo.js', '/js/integrer.js'],
+    title: 'La carte des food trucks de votre commune, sur votre site – LocalTruck',
+    desc: 'Mairies, offices de tourisme, campings : affichez les food trucks de votre commune sur votre site en copiant une ligne. Gratuit, à jour tout seul, sans cookie.',
+    h1: 'Les food trucks de votre commune, sur votre site',
+    body: `
+<p class="lead">Mairie, office de tourisme, camping ou association : affichez la carte des food trucks de votre commune sur votre propre site. <strong>Une ligne à copier</strong>, c’est tout. Gratuit, sans compte, sans publicité et sans cookie.</p>
+<section class="box glass outil" id="choix" hidden>
+<label class="lbl" for="commune">1. Votre commune</label>
+<input id="commune" type="search" autocomplete="off" maxlength="60" placeholder="Nom ou code postal">
+<div class="chips" id="villes"></div><p class="mu" id="aide" role="status"></p>
+<span class="lbl">2. Les couleurs</span>
+<div class="duo" id="couleurs"><button type="button" data-theme="jour" aria-pressed="true">Jour</button><button type="button" data-theme="nuit" aria-pressed="false">Nuit</button></div>
+<div id="resultat" hidden>
+<span class="lbl">3. La ligne à copier</span>
+<pre><code id="ligne"></code></pre>
+<p><button class="btn primary" type="button" id="copie">Copier la ligne</button></p><p class="mu" id="aide2" role="status"></p>
+<span class="lbl">Ce que verront vos visiteurs</span>
+<div id="apercu"></div>
+</div>
+</section>
+<noscript><p>Pour préparer la ligne à copier, activez JavaScript dans votre navigateur.</p></noscript>
+<h2>Où coller la ligne ?</h2>
+${li([
+      '<strong>WordPress</strong> : ajoutez un bloc « HTML personnalisé » dans votre page et collez la ligne.',
+      '<strong>Wix, Jimdo, Webflow…</strong> : ajoutez un élément « Code » ou « HTML », puis collez la ligne.',
+      '<strong>Autre site</strong> : transmettez la ligne à la personne qui s’en occupe, elle la colle à l’endroit voulu.',
+    ])}
+<h2>Questions fréquentes</h2>
+${faq([
+      ['Faut-il mettre la carte à jour ?', 'Non. Elle se met à jour toute seule, avec les emplacements annoncés par les food trucks et leurs lieux habituels.'],
+      ['Que voit-on sur la carte ?', 'Les food trucks attendus dans la commune et à moins de 10 km, aujourd’hui ou dans la semaine : le lieu et les horaires. Un appui sur un food truck ouvre sa fiche sur LocalTruck.'],
+      ['La carte dépose-t-elle des cookies ?', 'Non, aucun cookie et rien d’enregistré sur l’appareil du visiteur. Comme pour tout contenu venu d’un autre site, les hébergeurs de LocalTruck voient l’adresse IP de l’appareil : voir la <a href="/confidentialite/">politique de confidentialité</a>.'],
+      ['Un food truck de la commune n’apparaît pas ?', 'Il n’est sans doute pas encore inscrit, ou n’a rien annoncé cette semaine. Invitez-le à <a href="/pour-les-food-trucks/">créer sa fiche gratuitement</a>.'],
+      ['Peut-on changer la taille ?', 'Oui : dans la ligne, changez le nombre après « height » (la hauteur, en pixels). La largeur s’adapte à votre page.'],
+    ])}
+<p>Une question ? Écrivez à <a href="mailto:${L.LEGAL.contact}">${L.LEGAL.contact}</a>.</p>`,
   },
   {
     dir: 'mentions-legales', updated: '2026-10-25', priority: '0.3',
@@ -160,6 +203,14 @@ p,li{color:var(--mu)}strong{color:var(--tx)}.lead{font-size:17.5px;margin:16px 0
 .near{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:18px}.near .avatar{width:42px;height:42px;border-radius:13px;font-size:16px}
 .near .t{flex:1;min-width:0}.near .nm{display:block;font-size:14px;line-height:1.25;overflow-wrap:anywhere}.near .t span{font-size:13.5px;color:var(--mu)}.near .t span a{color:var(--mu);text-decoration:underline}
 .km{font-size:12px;padding:6px 10px;border-radius:12px;background:var(--ac-tint);border:1px solid var(--ac-bd);color:var(--ac-tx);white-space:nowrap;text-transform:none}
+.outil .lbl{display:block;margin:18px 0 8px}.outil>.lbl:first-child{margin-top:0}.outil input{width:100%;min-height:50px;padding:10px 16px;border-radius:14px;border:1px solid var(--bd);background:var(--s1);color:var(--tx);font:inherit}
+.outil input:focus-visible,.outil button:focus-visible{outline:2px solid var(--ac);outline-offset:2px}.outil .chips{margin:10px 0 0}.outil .chip,.duo button,.outil .btn{cursor:pointer;font-family:inherit}.outil .mu:empty{display:none}
+.duo{display:flex;gap:6px;max-width:300px}.duo button{flex:1;min-height:44px;border-radius:13px;border:1px solid var(--bd);background:var(--s1);color:var(--tx);font-size:15px;font-weight:700}.duo button[aria-pressed="true"]{background:var(--ac);border-color:var(--ac);color:#0B0B0D}
+#apercu iframe{width:100%;border:0;border-radius:16px;display:block}
+.tabs{display:flex;gap:6px;margin:18px 0 16px;padding:5px;border-radius:18px;background:var(--s1);border:1px solid var(--ln);max-width:460px}
+.tabs a{flex:1;text-align:center;padding:12px 6px;border-radius:14px;color:var(--mu);font-size:11.5px;font-weight:700;font-stretch:118%;font-variation-settings:"wdth" 118;text-transform:uppercase;letter-spacing:.08em}.tabs a:hover{text-decoration:none;color:var(--tx)}
+.tabs a[aria-current]{background:var(--ac);color:#0B0B0D}.jour strong{text-transform:none}.jour strong::first-letter{text-transform:uppercase}
+.near .t .how{display:block;font-size:12.5px;color:var(--mu2)}.near .how:empty{display:none}.svc.old{opacity:.75}.jour+.nears,.jour+.vide{margin-top:14px}.vide{padding:18px 20px;margin:0;border-radius:18px;color:var(--tx)}
 .faq details{margin-bottom:10px;border-radius:18px}.faq summary{list-style:none;cursor:pointer;padding:15px 18px;display:flex;justify-content:space-between;align-items:center;gap:12px}
 .faq summary::-webkit-details-marker{display:none}.faq summary h3{margin:0;font-size:16px;color:var(--tx)}
 .faq summary::after{content:"+";color:var(--ac);font-size:22px;line-height:1}.faq details[open] summary::after{content:"\\2013"}
@@ -177,14 +228,14 @@ footer nav{display:flex;flex-wrap:wrap;gap:8px 18px;margin-bottom:14px}footer na
 @media (max-width:520px){.callout{flex-direction:column;align-items:stretch}.top .btn{padding:4px 10px;font-size:10px;letter-spacing:.05em}.brand{font-size:15px;gap:8px}.brand img{width:30px;height:30px}}
 @media (max-width:400px){.wrap{padding:0 14px}.top .btn{padding:4px 8px;letter-spacing:.03em}.brand{font-size:14px}}`;
 
-const NAV = [['/trouver-un-food-truck/', 'Trouver un food truck'], ['/pour-les-food-trucks/', 'Pour les food trucks'], ['/regles-des-avis/', 'Règles des avis'],
+const NAV = [['/trouver-un-food-truck/', 'Trouver un food truck'], ['/pour-les-food-trucks/', 'Pour les food trucks'], ['/integrer/', 'Carte pour votre site'], ['/regles-des-avis/', 'Règles des avis'],
   ['/conditions-utilisation/', 'Conditions d’utilisation'], ['/confidentialite/', 'Confidentialité'], ['/mentions-legales/', 'Mentions légales']];
-const NAV_VILLES = ['/food-trucks/', 'Food trucks par ville'];
-let withVilles = false; // vrai quand les pages villes existent : le lien du pied de page n'est ajouté que dans ce cas
+const NAV_VILLES = ['/food-trucks/', 'Food trucks par ville']; const NAV_PRIV = ['/privatiser/', 'Privatiser un food truck'];
+let withVilles = false, withPriv = false; // vrai quand les pages villes existent : le lien du pied de page n'est ajouté que dans ce cas
 
 const HEADER = '<header class="top"><div class="wrap"><a class="brand" href="/"><img src="/assets/icon-192.png" alt="" width="34" height="34"><span>Local<span class=\"ac\">Truck</span></span></a><span class="sp"></span><a class="btn primary sm" href="/">Ouvrir la carte</a></div></header>';
 
-function page({ dir, title, desc, h1, h1Html, body, top, ld: more }) {
+function page({ dir, title, desc, h1, h1Html, body, top, ld: more, noindex, scripts }) {
   const url = SITE + '/' + dir + '/';
   const ld = { '@context': 'https://schema.org', '@type': 'WebPage', name: title, description: desc, url, inLanguage: 'fr', isPartOf: { '@type': 'WebSite', name: 'LocalTruck', url: SITE + '/' } };
   return `<!doctype html>
@@ -195,7 +246,7 @@ function page({ dir, title, desc, h1, h1Html, body, top, ld: more }) {
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(desc)}">
 <link rel="canonical" href="${url}">
-<meta name="theme-color" content="#0B0B0D">
+${noindex ? '<meta name="robots" content="noindex, follow">\n' : ''}<meta name="theme-color" content="#0B0B0D">
 <meta property="og:type" content="website"><meta property="og:site_name" content="LocalTruck"><meta property="og:locale" content="fr_FR">
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${url}">
 <meta property="og:image" content="${OG}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
@@ -212,10 +263,10 @@ ${top || ''}<h1>${h1Html || esc(h1)}</h1>
 ${body}
 </main>
 <footer><div class="wrap">
-<nav aria-label="Pages du site"><a href="/">Application</a>${(withVilles ? [NAV[0], NAV_VILLES].concat(NAV.slice(1)) : NAV).map(([h, t]) => '<a href="' + h + '">' + esc(t) + '</a>').join('')}</nav>
+<nav aria-label="Pages du site"><a href="/">Application</a>${[NAV[0]].concat(withVilles ? [NAV_VILLES] : [], withPriv ? [NAV_PRIV] : [], NAV.slice(1)).map(([h, t]) => '<a href="' + h + '">' + esc(t) + '</a>').join('')}</nav>
 <div>LocalTruck : la carte gratuite des food trucks, partout en France. Contact : <a href="mailto:${L.LEGAL.contact}">${L.LEGAL.contact}</a></div>
 </div></footer>
-</body>
+${(scripts || []).map((x) => '<script src="' + x + '" defer></script>\n').join('')}</body>
 </html>
 `;
 }
@@ -225,7 +276,8 @@ function notFound() {
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
 <title>Page introuvable – LocalTruck</title><style>${CSS}</style>
 <script>/* lien court d'un food truck (https://localtruck.fr/t/nom, …/t/nom/reprendre) : GitHub Pages sert cette page, on renvoie vers l'application */
-(function(){var m=/^\\/t\\/([a-z0-9]+(?:-[a-z0-9]+)*)(\\/reprendre)?\\/?$/i.exec(location.pathname);if(m&&m[1].length<=60)location.replace('/#/t/'+m[1].toLowerCase()+(m[2]?'/reprendre':''));})();</script></head>
+(function(){var m=/^\\/t\\/([a-z0-9]+(?:-[a-z0-9]+)*)(\\/reprendre)?\\/?$/i.exec(location.pathname);if(m&&m[1].length<=60)location.replace('/#/t/'+m[1].toLowerCase()+(m[2]?'/reprendre':''));
+var e=/^\\/e\\/([a-z0-9-]{4,60})\\/?$/i.exec(location.pathname);if(e)location.replace('/e/#'+e[1].toLowerCase());/* page des invités d'un événement (cahier 3.45) */})();</script></head>
 <body>${HEADER}
 <main class="wrap"><h1>Page introuvable</h1><p class="lead">Cette adresse n’existe pas (ou plus).</p><p class="cta-row"><a class="cta" href="/">Ouvrir la carte des food trucks</a></p></main></body></html>
 `;
@@ -245,18 +297,20 @@ function build(out, opts) {
 
   if (opts.places) {
     // liste fournie : elle remplace les pages villes existantes ; liste vide (plus aucune fiche visible) : on les retire, rien ne reste en ligne
-    for (const d of ['food-trucks', 'food-truck', 'sitemap-villes.xml']) fs.rmSync(path.join(out, d), { recursive: true, force: true });
+    for (const d of ['food-trucks', 'food-truck', 'privatiser', 'sitemap-villes.xml']) fs.rmSync(path.join(out, d), { recursive: true, force: true });
   }
   if (opts.places && opts.places.length) {
-    withVilles = opts.places.length > 0; // avant la génération : le pied de page des pages villes porte aussi le lien
-    const r = buildVilles(opts.places, { page, esc, SITE }, null, { communes: opts.communes });
-    for (const [rel, html] of Object.entries(r.files)) write(rel, html);
-    write('sitemap-villes.xml', xml(r.urls));
-    villes = r.urls.map((u) => u.loc);
+    withVilles = withPriv = true; // avant la génération : le pied de page des pages villes porte aussi le lien
+    const T = { page, esc, SITE };
+    const r = buildVilles(opts.places, T, null, { communes: opts.communes, jour: planJour({ places: opts.places, trucks: opts.trucks, markets: opts.markets }, T, opts.today || dateKey(new Date())) });
+    const q = buildPrivatiser(opts.trucks, T);
+    for (const [rel, html] of Object.entries(Object.assign({}, r.files, q.files))) write(rel, html);
+    const list = r.urls.concat(q.urls); write('sitemap-villes.xml', xml(list));
+    villes = list.map((u) => u.loc);
   } else if (fs.existsSync(path.join(out, 'sitemap-villes.xml'))) {
     villes = [...fs.readFileSync(path.join(out, 'sitemap-villes.xml'), 'utf8').matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
   }
-  withVilles = villes.length > 0;
+  withVilles = villes.length > 0; withPriv = villes.includes(SITE + '/privatiser/');
 
   const urls = [{ loc: SITE + '/', lastmod: home, priority: '1.0' }].concat(PAGES.map((p) => ({ loc: SITE + '/' + p.dir + '/', lastmod: p.updated, priority: p.priority })));
   if (!opts.villesOnly) {
@@ -287,14 +341,17 @@ if (require.main === module) {
     if (!out) { console.error('usage : node scripts/build-seo.js <dossier de sortie> [--villes-only] [--live] [--file liste.json]'); process.exit(2); }
     const dest = path.resolve(out); const fi = args.indexOf('--file');
     const live = args.includes('--live'); const villesOnly = args.includes('--villes-only');
-    const places = await loadPlaces(path.join(__dirname, '..'), { live, file: fi >= 0 ? args[fi + 1] : undefined });
+    let places = await loadPlaces(path.join(__dirname, '..'), { live, file: fi >= 0 ? args[fi + 1] : undefined });
     if (villesOnly && !places) { console.error('SEO : liste des food trucks indisponible, rien n\'a été modifié'); process.exit(1); }
     if (places) {
       // garde-fou : une lecture presque vide (panne, mauvaise réponse) ne doit pas effacer des pages qui existent
       const before = (() => { try { return fs.readdirSync(path.join(dest, 'food-truck')).length; } catch (e) { return 0; } })();
       if (before >= 10 && places.length < before / 2) { console.error('SEO : ' + places.length + ' fiches lues pour ' + before + ' pages existantes : arrêt par précaution'); process.exit(1); }
     }
-    const r = build(dest, { places, villesOnly, communes: loadCommunes(path.join(__dirname, 'communes-bretagne.txt')) });
+    // sans la liste des food trucks inscrits, les pages « ce soir » oublieraient des emplacements annoncés : on garde celles d'hier
+    const pro = live && places ? await loadTrucks(path.join(__dirname, '..')) : null;
+    if (live && places && !pro) { if (villesOnly) { console.error('SEO : arrêt, rien n\'a été modifié'); process.exit(1); } places = null; }
+    const r = build(dest, { places, trucks: pro && pro.trucks, markets: pro && pro.markets, villesOnly, communes: loadCommunes(path.join(__dirname, 'communes-bretagne.txt')) });
     console.log('SEO : ' + r.pages.length + ' pages' + (r.villes.length ? ', ' + r.villes.length + ' pages villes' + (places ? ' (' + places.length + ' food trucks)' : ' (reprises telles quelles)') : ', pas de pages villes')
       + ', sitemap de ' + (r.urls.length + r.villes.length) + ' adresses');
   })().catch((e) => { console.error('SEO : ' + (e && e.message || e)); process.exit(1); });
