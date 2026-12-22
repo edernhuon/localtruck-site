@@ -1070,26 +1070,12 @@
   <url><loc>https://localtruck.fr/food-trucks/loire-atlantique/blain/</loc><priority>0.6</priority></url>
   <url><loc>https://localtruck.fr/food-truck/karrement-breizh/</loc><priority>0.5</priority></url>
   <url><loc>https://localtruck.fr/food-trucks/bretagne/</loc><priority>0.7</priority></url>
-  <url><loc>https://localtruck.fr/food-trucks/morbihan/questembert/ce-midi/</loc><priority>0.6</priority></url>
-  <url><loc>https://localtruck.fr/food-trucks/morbihan/questembert/ce-soir/</loc><priority>0.6</priority></url>
-  <url><loc>https://localtruck.fr/food-trucks/morbihan/questembert/demain/</loc><priority>0.6</priority></url>
-  <url><loc>https://localtruck.fr/food-trucks/morbihan/auray/ce-midi/</loc><priority>0.6</priority></url>
-  <url><loc>https://localtruck.fr/food-trucks/morbihan/auray/demain/</loc><priority>0.6</priority></url>
-  <url><loc>https://localtruck.fr/food-trucks/loire-atlantique/blain/ce-midi/</loc><priority>0.6</priority></url>
-  <url><loc>https://localtruck.fr/food-trucks/loire-atlantique/blain/ce-soir/</loc><priority>0.6</priority></url>
-  <url><loc>https://localtruck.fr/food-trucks/loire-atlantique/blain/demain/</loc><priority>0.6</priority></url>
-  <url><loc>https://localtruck.fr/food-trucks/ille-et-vilaine/louvigne-de-bais/ce-soir/</loc><priority>0.6</priority></url>
-  <url><loc>https://localtruck.fr/food-trucks/ille-et-vilaine/louvigne-de-bais/demain/</loc><priority>0.6</priority></url>
-  <url><loc>https://localtruck.fr/food-trucks/morbihan/vannes/ce-midi/</loc><priority>0.6</priority></url>
-  <url><loc>https://localtruck.fr/food-trucks/morbihan/vannes/demain/</loc><priority>0.6</priority></url>
-  <url><loc>https://localtruck.fr/food-trucks/finistere/edern/ce-soir/</loc><priority>0.6</priority></url>
-  <url><loc>https://localtruck.fr/food-trucks/finistere/edern/demain/</loc><priority>0.6</priority></url>
-  <url><loc>https://localtruck.fr/food-trucks/morbihan/sulniac/ce-soir/</loc><priority>0.6</priority></url>
-  <url><loc>https://localtruck.fr/food-trucks/morbihan/sulniac/demain/</loc><priority>0.6</priority></url>
   <url><loc>https://localtruck.fr/food-trucks/cotes-d-armor/ploumagoar/ce-midi/</loc><priority>0.6</priority></url>
   <url><loc>https://localtruck.fr/food-trucks/cotes-d-armor/ploumagoar/demain/</loc><priority>0.6</priority></url>
   <url><loc>https://localtruck.fr/food-trucks/ille-et-vilaine/cesson-sevigne/ce-midi/</loc><priority>0.6</priority></url>
   <url><loc>https://localtruck.fr/food-trucks/ille-et-vilaine/cesson-sevigne/demain/</loc><priority>0.6</priority></url>
+  <url><loc>https://localtruck.fr/food-trucks/morbihan/vannes/ce-midi/</loc><priority>0.6</priority></url>
+  <url><loc>https://localtruck.fr/food-trucks/morbihan/vannes/demain/</loc><priority>0.6</priority></url>
   <url><loc>https://localtruck.fr/food-trucks/finistere/quimperle/ce-midi/</loc><priority>0.6</priority></url>
   <url><loc>https://localtruck.fr/food-trucks/finistere/quimperle/ce-soir/</loc><priority>0.6</priority></url>
   <url><loc>https://localtruck.fr/food-trucks/finistere/quimperle/demain/</loc><priority>0.6</priority></url>
@@ -1118,8 +1104,13 @@
   <url><loc>https://localtruck.fr/food-trucks/morbihan/plumeliau-bieuzy/demain/</loc><priority>0.6</priority></url>
   <url><loc>https://localtruck.fr/food-trucks/morbihan/carnac/ce-midi/</loc><priority>0.6</priority></url>
   <url><loc>https://localtruck.fr/food-trucks/morbihan/carnac/demain/</loc><priority>0.6</priority></url>
+  <url><loc>https://localtruck.fr/food-trucks/loire-atlantique/blain/ce-midi/</loc><priority>0.6</priority></url>
+  <url><loc>https://localtruck.fr/food-trucks/loire-atlantique/blain/ce-soir/</loc><priority>0.6</priority></url>
+  <url><loc>https://localtruck.fr/food-trucks/loire-atlantique/blain/demain/</loc><priority>0.6</priority></url>
   <url><loc>https://localtruck.fr/food-trucks/morbihan/inzinzac-lochrist/ce-midi/</loc><priority>0.6</priority></url>
   <url><loc>https://localtruck.fr/food-trucks/morbihan/inzinzac-lochrist/demain/</loc><priority>0.6</priority></url>
+  <url><loc>https://localtruck.fr/food-trucks/morbihan/auray/ce-midi/</loc><priority>0.6</priority></url>
+  <url><loc>https://localtruck.fr/food-trucks/morbihan/auray/demain/</loc><priority>0.6</priority></url>
   <url><loc>https://localtruck.fr/food-trucks/ille-et-vilaine/saint-medard-sur-ille/ce-soir/</loc><priority>0.6</priority></url>
   <url><loc>https://localtruck.fr/food-trucks/ille-et-vilaine/saint-medard-sur-ille/demain/</loc><priority>0.6</priority></url>
   <url><loc>https://localtruck.fr/food-trucks/finistere/penmarch/ce-soir/</loc><priority>0.6</priority></url>
@@ -1169,6 +1160,9 @@
   <url><loc>https://localtruck.fr/food-trucks/morbihan/theix-noyalo/demain/</loc><priority>0.6</priority></url>
   <url><loc>https://localtruck.fr/food-trucks/ille-et-vilaine/chantepie/ce-midi/</loc><priority>0.6</priority></url>
   <url><loc>https://localtruck.fr/food-trucks/ille-et-vilaine/chantepie/demain/</loc><priority>0.6</priority></url>
+  <url><loc>https://localtruck.fr/food-trucks/morbihan/questembert/ce-midi/</loc><priority>0.6</priority></url>
+  <url><loc>https://localtruck.fr/food-trucks/morbihan/questembert/ce-soir/</loc><priority>0.6</priority></url>
+  <url><loc>https://localtruck.fr/food-trucks/morbihan/questembert/demain/</loc><priority>0.6</priority></url>
   <url><loc>https://localtruck.fr/food-trucks/morbihan/plumelin/ce-soir/</loc><priority>0.6</priority></url>
   <url><loc>https://localtruck.fr/food-trucks/morbihan/plumelin/demain/</loc><priority>0.6</priority></url>
   <url><loc>https://localtruck.fr/food-trucks/morbihan/radenac/ce-soir/</loc><priority>0.6</priority></url>
@@ -1183,6 +1177,12 @@
   <url><loc>https://localtruck.fr/food-trucks/morbihan/guidel/demain/</loc><priority>0.6</priority></url>
   <url><loc>https://localtruck.fr/food-trucks/morbihan/camors/ce-soir/</loc><priority>0.6</priority></url>
   <url><loc>https://localtruck.fr/food-trucks/morbihan/camors/demain/</loc><priority>0.6</priority></url>
+  <url><loc>https://localtruck.fr/food-trucks/ille-et-vilaine/louvigne-de-bais/ce-soir/</loc><priority>0.6</priority></url>
+  <url><loc>https://localtruck.fr/food-trucks/ille-et-vilaine/louvigne-de-bais/demain/</loc><priority>0.6</priority></url>
+  <url><loc>https://localtruck.fr/food-trucks/finistere/edern/ce-soir/</loc><priority>0.6</priority></url>
+  <url><loc>https://localtruck.fr/food-trucks/finistere/edern/demain/</loc><priority>0.6</priority></url>
+  <url><loc>https://localtruck.fr/food-trucks/morbihan/sulniac/ce-soir/</loc><priority>0.6</priority></url>
+  <url><loc>https://localtruck.fr/food-trucks/morbihan/sulniac/demain/</loc><priority>0.6</priority></url>
   <url><loc>https://localtruck.fr/food-trucks/cotes-d-armor/ploumagoar/zone-de-bellevue/</loc><priority>0.5</priority></url>
   <url><loc>https://localtruck.fr/food-trucks/morbihan/trefflean/za-de-kervoyel/</loc><priority>0.5</priority></url>
   <url><loc>https://localtruck.fr/food-trucks/ille-et-vilaine/cesson-sevigne/zone-des-champs-blancs/</loc><priority>0.5</priority></url>
